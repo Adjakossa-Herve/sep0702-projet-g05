@@ -1,0 +1,717 @@
+---
+documentclass: "compterendu"
+lang: true
+babel-lang: "french"
+geometry:
+  - left=2cm
+  - right=2cm
+  - top=2.5cm
+  - bottom=2.5cm
+title: "Analyse des déterminants de la réussite en mathématiques"
+author: 
+  - Hervé ADJAKOSSA
+email: 
+  - herve.adjakossa@etudiant.univ-reims.fr
+date: "`r format(Sys.time(), '%d %B %Y')`"
+abstract: "Ce compte-rendu présente les principaux facteurs familiaux, scolaires et individuels influençant la réussite en mathématiques, et hiérarchise leurs effets pour identifier les plus déterminants."
+keywords:
+  - Réussite 
+  - Mathématiques
+  - Facteurs d'influence
+git: "https://gitlab-mi.univ-reims.fr/adja0021"
+database: "https://www.kaggle.com/datasets/dillonmyrick/high-school-student-performance-and-demographics?resource=download"
+header-includes:
+  - \usepackage{fontawesome}
+  - \usepackage{placeins}
+anac: "2025-2026"
+diplome: "Master Statistique pour l'évaluation et la prévision, 1\\up{ème} année"
+module: "SEP0702"
+enseig: "Philippe Regnault"
+evaluation: "Compte-rendu d'analyse"
+coefficient: "50 \\%"
+output: 
+  bookdown::pdf_book:
+    citation_package: biblatex
+    template: template.tex
+    fig_caption: yes
+    keep_tex: yes
+    toc: yes
+biblatex: true
+bibliography: biblio-cr-urca.bib
+biblio-style : alphabetic
+link-citations: yes
+---
+
+# Introduction
+
+La réussite scolaire en mathématiques constitue un véritable enjeu dans le système éducatif. En effet, les mathématiques se révèlent être une matière déterminante, tant pour la poursuite d'études que pour l'insertion professionnelle. Les compétences associées à cette discipline sont fortement mobilisées dans de nombreux domaines académiques et métiers. 
+
+Dans ce contexte, comprendre les éléments clés de la réussite en mathématiques permet d'identifier les facteurs susceptibles de contribuer à l'amélioration des performances des élèves et à la réduction des inégalités dans le cadre scolaire. Notre analyse vise ainsi à mettre en évidence et à hiérarchiser les principaux facteurs influençant la réussite scolaire en mathématiques. 
+
+Pour répondre à cette problématique, nous avons recueilli une base de données provenant de deux lycées portugais contenant plusieurs variables concernant leurs élèves. Nous présenterons nos résultats selon une approche par critères d'influence, regroupant les facteurs familiaux, scolaires et individuels. 
+
+# Les facteurs familiaux
+
+## Le niveau d'éducation des parents
+
+```{r chargement, echo = FALSE, fig.align = "center",warning = FALSE,message = FALSE}
+library(readr)
+library(dplyr)
+library(ggplot2)
+library(scales)
+
+data <- read.csv("../data/student_math_clean.csv") 
+```
+
+```{r epu_data, echo = FALSE, fig.align = "center",warning = FALSE}
+epu_data <- data %>%
+  select(-student_id) %>%
+  rename(school_choice = school_choice_reason,
+         extra_classes = extra_paid_classes)
+
+# Catégories de notes
+epu_data <- epu_data %>%
+  mutate(grade_cat = cut(as.numeric(final_grade),
+                         breaks = c(0, 10, 14, 17, 20),
+                         labels = c("Faible", "Moyen", "Bon", "Très bon"),
+                         include.lowest = TRUE))
+
+# Catégories d'âge
+epu_data <- epu_data %>%
+  mutate(age_cat = cut(as.numeric(age),
+                       breaks = c(15, 17, 19, 21, 22),
+                       labels = c("15-17", "17-19", "19-21", "21-22"),
+                       include.lowest = TRUE))
+
+# Catégories de qualité des relations familiales
+epu_data <- epu_data %>% mutate(
+  family_cat = factor(family_relationship,
+                      levels = 1:5,
+                      labels = c("very bad", "bad", "neutral", 
+                                 "good", "very good"),
+                      ordered = TRUE))
+
+# Catégories de temps libre
+epu_data <- epu_data %>% mutate(free_time_cat = factor(free_time,
+                                                       levels = 1:5,
+                                                       labels = c("very low", "low", "medium", 
+                                                                  "high", "very high"),
+                                                       ordered = TRUE))
+
+# Catégories de niveau d'activités sociales
+epu_data <- epu_data %>% mutate(social_cat = factor(social,
+                                                    levels = 1:5,
+                                                    labels = c("very low", "low", "medium", 
+                                                               "high", "very high"),
+                                                    ordered = TRUE))
+
+# Catégories de consommation d'alcool la semaine
+epu_data <- epu_data %>% mutate(weekday_alcohol_cat = factor(weekday_alcohol,
+                                                             levels = 1:5,
+                                                             labels = c("very low", "low", 
+                                                                        "medium", "high", "very high"),
+                                                             ordered = TRUE))
+
+# Catégories de consommation d'alcool le weekend 
+epu_data <- epu_data %>% mutate(weekend_alcohol_cat = factor(weekend_alcohol,
+                                                             levels = 1:5,
+                                                             labels = c("very low", "low", 
+                                                                        "medium", "high", "very high"),
+                                                             ordered = TRUE))
+
+# Catégories d'état de santé
+epu_data <- epu_data %>% mutate(health_cat = factor(health,
+                                                    levels = 1:5,
+                                                    labels = c("very bad", "bad", "fair", 
+                                                               "good", "very good"),
+                                                    ordered = TRUE))
+
+# Catégories d'absences
+epu_data <- epu_data %>% mutate(absences_cat = cut(absences,
+                                                   breaks = c(0, 5, 10, 20, 40, 75),
+                                                   labels = c("0-5", "5-10", "10-20", 
+                                                              "20-40", "40-75"),
+                                                   include.lowest = TRUE))
+```
+
+La distribution des notes des élèves est un indicateur essentiel pour observer les tendances globales des résultats scolaires. Parmi ces notes, nous pouvons voir une certaine hétérogénéité dans le graphique \@ref(fig:grade) et ce que nous allons chercher à expliquer.
+
+\FloatBarrier
+```{r grade, echo=FALSE, fig.align="center", warning=FALSE,fig.cap="Répartition des élèves par note finale. \\\\ \\textbf{Lecture} : 7,3\\% des lycéens obtiennent des résultats entre 0 et 5.",fig.height=4, fig.width=5}
+epu_data %>% mutate(final_grade_grouped = cut(final_grade, breaks = c(-Inf, 5, 10, 15, 20),labels = c("0-5", "6-10", "11-15","16-20"),
+  right = TRUE, ordered_result = TRUE)) %>%
+  count(final_grade_grouped) %>%
+  mutate(pct = n / sum(n) * 100) %>%
+  ggplot(aes(x = final_grade_grouped, y = pct, fill = final_grade_grouped)) +
+  geom_col(width = 0.7) +
+  geom_text(aes(label = paste0(round(pct, 1), "%")), vjust = -0.5) +
+  labs(x = "Note finale",y = "Pourcentage", fill = "Notes") +
+  theme_minimal()
+```
+\FloatBarrier
+
+L'origine sociale est un facteur décisif pour l'avenir des élèves. En effet, selon Gisèle Sapiro, qui s’appuie sur les travaux du sociologue Pierre Bourdieu [@universalis-interpretation], l'habitus, l'ensemble de dispositions acquises à travers les expériences sociales et culturelles, joue un rôle crucial dans la manière dont un individu se positionne face aux différentes opportunités qui se présentent à lui. 
+
+Dans le cadre scolaire, l'habitus se manifeste à travers la manière dont un élève se comporte en classe, la façon dont il aborde les apprentissages, ou encore ses attentes vis-à-vis de son avenir. Les élèves issus de milieux sociaux favorisés disposent souvent d'un habitus qui valorise l'éducation et les connaissances, ce qui les prépare mieux à réussir dans un système scolaire. À l'inverse, ceux issus de milieux plus modestes peuvent être confrontés à un habitus qui les conduit à percevoir l'école comme peu pertinent.
+
+Ce mécanisme contribue donc à reproduire les inégalités sociales, car il crée des différences dans la manière d'aborder les savoirs et les attentes vis-à-vis de l'éducation. Ainsi, l'habitus influence de manière décisive les performances scolaires et, à terme, l'avenir des élèves. Dans les deux graphiques \@ref(fig:parents), nous avons donc cette tendance mise en évidence. Que ce soit le niveau d'éducation du père ou de la mère, il impacte fortement la réussite des lycéens. Néanmoins, on observe que l'éducation de la mère semble avoir un impact plus marqué sur les résultats. Cela peut être lié au rôle plus central souvent attribué aux mères dans l'éducation et l'accompagnement scolaire. En revanche, l'éducation du père ne semble pas exercer la même pression sur les élèves, ce qui pourrait refléter des attentes sociales moins marquées vis-à-vis de l'implication paternelle dans l'éducation académique.
+
+\FloatBarrier
+```{r parents, echo = FALSE,fig.align = "center",fig.cap="Répartition des notes par niveau d'éducation des parents\\\\ \\textbf{Lecture} : 64\\% des lycéens ayant une mère avec un niveau d'éducation très faible (4th) obtiennent de faibles résultats. 62\\% des lycéens ayant un père avec un niveau d'éducation très faible (4th) obtiennent de faibles résultats.",fig.height=4}
+library(cowplot)
+p1 <- epu_data %>%
+  group_by(mother_education, grade_cat) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(mother_education) %>%
+  mutate(prop = n / sum(n)) %>%
+  ggplot(aes(x = mother_education, y = prop, fill = grade_cat)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = scales::percent(prop, accuracy = 1)),
+            position = position_stack(vjust = 0.5), size = 2) +
+  scale_y_continuous(labels = percent_format()) +
+  labs(x= "", y = "", fill = "Catégories de notes") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 7)) + 
+  guides(fill = guide_legend(title = "Catégories de notes", title.theme = element_text(size = 8), label.theme = element_text(size = 6)))
+
+p2 <- epu_data %>%
+  group_by(father_education, grade_cat) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(father_education) %>%
+  mutate(prop = n / sum(n)) %>%
+  ggplot(aes(x = father_education, y = prop, fill = grade_cat)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = scales::percent(prop, accuracy = 1)),
+            position = position_stack(vjust = 0.5), size = 2) +
+  scale_y_continuous(labels = percent_format()) +
+  labs(x = "", y = "", fill = "Catégories de notes") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 7))  + 
+  guides(fill = guide_legend(title = "Catégories de notes", title.theme = element_text(size = 8), label.theme = element_text(size = 6)))
+
+plot_grid(p1, p2, ncol = 2)
+```
+\FloatBarrier
+
+## Les métiers de la mère
+
+Le métier de la mère joue un rôle significatif dans la réussite scolaire de ses enfants. Il influence non seulement les ressources matérielles disponibles pour l'élève, mais aussi les attentes vis-à-vis de l'éducation et la manière dont cette dernière est perçue dans le foyer.
+
+Ainsi, les mères exerçant des professions qualifiées ont tendance à valoriser l'éducation de manière plus marquée et à inculquer à leurs enfants l'importance de la réussite scolaire. Ces élèves bénéficient souvent d’un environnement familial où l’éducation et la culture sont des priorités, avec un accompagnement scolaire plus soutenu. De plus, elles peuvent avoir davantage de ressources et de compétences pour soutenir leurs enfants dans leurs études, notamment en matière d'organisation, de gestion du temps ou de compréhension des matières enseignées.
+
+À l’opposé, les élèves dont la mère occupe un emploi moins qualifié peuvent faire face à des attentes moins élevées concernant la réussite scolaire. Ces élèves peuvent aussi être moins soutenus dans leurs études. De plus, l'éloignement des milieux professionnels intellectuellement stimulants peut limiter les opportunités d'enrichissement personnel, comme les discussions culturelles ou les échanges d’idées. 
+
+Le graphique \@ref(fig:job) montre cette tendance : nous observons que les élèves dont la mère exerce une profession plus qualifiée ou intellectuellement valorisée tendent à avoir de meilleurs résultats scolaires en mathématiques. En revanche, les élèves issus de familles où la mère exerce un emploi peu qualifié ou sans emploi semblent afficher des résultats scolaires plus faibles. 
+
+\FloatBarrier
+```{r job, echo = FALSE,fig.align = "center",fig.cap="Répartition des notes par profession de la mère.\\\\ \\textbf{Lecture} : 6\\% des lycéens ayant une mère travaillant dans le domaine de la santé ont de très bonnes notes.",message=FALSE,warning=FALSE,fig.height=4}
+epu_data %>%
+  group_by(mother_job, grade_cat) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(mother_job) %>%
+  mutate(prop = n / sum(n)) %>%
+  ggplot(aes(x = mother_job, y = prop, fill = grade_cat)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = scales::percent(prop, accuracy = 1)),
+            position = position_stack(vjust = 0.5), size = 2) +
+  scale_y_continuous(labels = percent_format()) +
+  labs(x = "", y = "",fill = "Catégories de notes") +
+  theme_minimal() 
+```
+\FloatBarrier
+
+## Le type d'adresse
+
+D'autre part, le lieu de résidence, qu'il soit rural ou urbain, joue un rôle dans la réussite scolaire des élèves. Ce facteur influence l'accès à des ressources éducatives et culturelles. Les élèves vivant en milieu urbain bénéficient généralement d’un accès plus facile aux infrastructures scolaires, aux activités périscolaires, ainsi qu'à des ressources culturelles et éducatives variées, telles que des bibliothèques, des musées ou des événements éducatifs. Ces éléments contribuent à créer un environnement propice à la réussite scolaire.
+
+À l'inverse, les élèves résidant dans des zones rurales peuvent rencontrer plusieurs obstacles à leur réussite scolaire. L'accès à des établissements scolaires de qualité peut être limité, et les options éducatives, comme les spécialités ou les activités extra-scolaires, sont souvent moins diversifiées. Le graphique \@ref(fig:adresse) nous montre bien ce phénomène.
+
+\FloatBarrier
+```{r adresse, echo = FALSE,fig.align = "center",fig.cap="Répartition des notes par type d'adresse.\\\\ \\textbf{Lecture} : 5\\% des élèves provenant d'un milieu urbain ont de très bons résultats."}
+epu_data %>%
+  group_by(address_type, grade_cat) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(address_type) %>%
+  mutate(prop = n / sum(n)) %>%
+  ggplot(aes(x = address_type, y = prop, fill = grade_cat)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = scales::percent(prop, accuracy = 1)),
+            position = position_stack(vjust = 0.5), size = 3) +
+  scale_y_continuous(labels = percent_format()) +
+  labs(x = "", y = "", fill = "Catégories de notes") +
+  theme_minimal() 
+```
+\FloatBarrier
+
+De plus, la distance géographique à parcourir pour rejoindre un établissement scolaire peut rendre l'organisation de la journée scolaire plus difficile et fatigante, c'est ce que nous pouvons observer dans le graphique \@ref(fig:tempstraj).
+
+\FloatBarrier
+```{r tempstraj, echo = FALSE,fig.align = "center",fig.cap="Répartition des notes par temps de trajet.\\\\ \\textbf{Lecture} : 0\\% des lycéens ont de bonnes notes pour les trajets de plus d'une heure."}
+epu_data %>%
+  group_by(travel_time, grade_cat) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(travel_time) %>%
+  mutate(prop = n / sum(n)) %>%
+  ggplot(aes(x = travel_time, y = prop, fill = grade_cat)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = scales::percent(prop, accuracy = 1)),
+            position = position_stack(vjust = 0.5), size = 3) +
+  scale_y_continuous(labels = percent_format()) +
+  labs(x = "", y = "", 
+       fill = "Catégories de notes") +
+  theme_minimal()
+```
+\FloatBarrier
+
+# Les facteurs scolaires
+
+## Le soutien scolaire
+
+Le soutien scolaire est souvent perçu comme un levier pour améliorer les performances des élèves, en particulier ceux qui rencontrent des difficultés. Toutefois, bien que le soutien scolaire soit censé aider les élèves à mieux comprendre les matières et à combler leurs lacunes.
+
+Ainsi, il est possible que les élèves qui sollicitent un soutien scolaire soient déjà confrontés à des difficultés importantes, ce qui pourrait rendre plus difficile la remontée de leurs résultats malgré l’accompagnement. Même si, le soutien scolaire apparaît comme un moyen d’améliorer la réussite des élèves, il est possible qu'il ne soit pas toujours une solution suffisante ou appropriée pour certains élèves. Le graphique \@ref(fig:soutien) illustre cette tendance, avec une concentration plus importante de notes faibles parmi les élèves ayant reçu un soutien scolaire. Cela met en évidence la nécessité d'adapter les dispositifs de soutien scolaire pour qu’ils puissent répondre aux divers besoins des élèves.
+
+\FloatBarrier
+```{r soutien, echo = FALSE,fig.align = "center",fig.cap="Répartition des notes par soutien scolaire.\\\\ \\textbf{Lecture} : 4\\% des lycéens ayant du soutien scolaire ont de bonnes notes.",message=FALSE,warning=FALSE,fig.height=4,fig.width=5}
+epu_data %>%
+  group_by(school_support, grade_cat) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(school_support) %>%
+  mutate(prop = n / sum(n)) %>%
+  ggplot(aes(x = school_support, y = prop, fill = grade_cat)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = scales::percent(prop, accuracy = 1)),
+            position = position_stack(vjust = 0.5), size = 3) +
+  scale_y_continuous(labels = percent_format()) +
+  labs(x = "", y = "",fill = "Catégories de notes") +
+  theme_minimal() 
+```
+\FloatBarrier
+
+## Le temps d'étude
+
+Le temps d’étude est un déterminant important de la réussite scolaire. Ainsi, un investissement plus important dans le travail personnel est censé favoriser l’acquisition des connaissances. Toutefois, l’analyse de la répartition des notes selon le temps d’étude, présentée dans le graphique \@ref(fig:temps), met en évidence que l’augmentation du temps d’étude ne s’accompagne pas systématiquement d’une amélioration des résultats.
+
+En effet, la proportion d’élèves ayant des notes faibles demeure élevée dans l’ensemble des catégories de temps d’étude. Elle atteint 51 % chez les élèves déclarant étudier moins de 2 heures, 49 % pour ceux qui étudient entre 2 et 5 heures, et reste encore de 37 % parmi les élèves consacrant plus de 10 heures par semaine à leurs révisions. Ces résultats suggèrent que l’augmentation du temps d’étude ne s’accompagne pas toujours d’une amélioration des performances scolaires.
+
+Par ailleurs, si l’on observe une légère augmentation de la part des élèves obtenant de bonnes et très bonnes notes lorsque le temps d’étude augmente, notamment chez les élèves étudiant plus de 10 heures, dont 26 % obtiennent de bonnes notes et 11 % de très bonnes notes. Les élèves déclarant un temps d’étude intermédiaire, compris entre 5 et 10 heures, présentent une répartition relativement équilibrée entre notes faibles, moyennes et bonnes, ce qui suggère l’existence d’un possible seuil au-delà duquel l’augmentation du temps d’étude n’entraîne plus d'amélioration significatives.
+
+Ces observations peuvent s’expliquer par le fait que les élèves rencontrant des difficultés scolaires sont susceptibles d’augmenter leur temps de travail personnel afin de tenter de combler leurs lacunes, sans que cet effort supplémentaire ne se traduise immédiatement par une amélioration de leurs résultats. Ainsi, un temps d’étude élevé peut être davantage le reflet de difficultés scolaires que d’une stratégie d’apprentissage efficace.
+
+\FloatBarrier
+```{r temps, echo = FALSE,fig.align = "center",fig.cap="Répartition des notes par temps d'étude.\\\\ \\textbf{Lecture} : 37\\% des lycéens ayant plus de 10 heures de temps d'étude ont des notes faibles.",message=FALSE,warning=FALSE,fig.height=4}
+epu_data %>%
+  group_by(study_time, grade_cat) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(study_time) %>%
+  mutate(prop = n / sum(n)) %>%
+  ggplot(aes(x = study_time, y = prop, fill = grade_cat)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = scales::percent(prop, accuracy = 1)),
+            position = position_stack(vjust = 0.5), size = 3) +
+  scale_y_continuous(labels = percent_format()) +
+  labs(x = "", y = "",fill = "Catégories de notes") +
+  theme_minimal() 
+```
+\FloatBarrier
+
+# Les facteurs individuels
+
+## L'âge
+
+L’âge des élèves a une influence importante sur leur réussite en mathématiques, car il reflète souvent leur parcours scolaire passé. Les élèves les plus jeunes au lycée ont généralement suivi une scolarité régulière, sans redoublement. Cela indique qu’ils ont acquis les bases nécessaires au bon moment et qu’ils arrivent au lycée avec de bonnes habitudes de travail, une motivation stable et un lien positif avec l’école.
+
+À contrario, les élèves plus âgés dans le système scolaire ont souvent connu des difficultés comme des redoublements ou des interruptions de scolarité. Ces parcours plus compliqués peuvent entraîner un manque de confiance en soi, une fatigue scolaire et un sentiment de décalage par rapport aux autres élèves. Avec le temps, ces difficultés s’accumulent et rendent la réussite en mathématiques de plus en plus difficile.
+
+Le graphique \@ref(fig:age) affiche cette tendance dramatique : nous observons que les élèves les plus jeunes, dans les tranches de 15-17 ans et de 17-19 ans, affichent des distributions de notes relativement équilibrées, avec un accès significatif aux catégories "Bon" et "Très bon" et des proportions modérées de notes "Faible". En revanche, les élèves plus âgés dans la tranche 19-21 ans, voient leur accès à l’excellence se réduire progressivement, tandis que les notes faibles augmentent substantiellement. Le cas extrême des élèves de 21-22 ans révèle une situation alarmante : la totalité de cette cohorte se trouve en difficulté avec exclusivement des notes "Faible", signalant une sélection académique extrême ou une population résiduelle d’élèves en grande précarité scolaire. Ce constat met en évidence que l’âge n’est pas un simple marqueur démographique, mais un proxy de trajectoires scolaires cumulatives : plus un élève vieillit dans le système sans progresser, plus il accumule de handicaps académiques, sociaux et psychologiques qui compromettent définitivement sa réussite en mathématiques.
+
+\FloatBarrier
+```{r age, echo = FALSE,fig.align = "center",fig.cap="Répartition des notes par catégories d'âge.\\\\ \\textbf{Lecture} : 50\\% des élèves entre 19 et 21 ans obtiennent des notes très faibles.",message=FALSE,warning=FALSE,fig.height=4}
+epu_data %>%
+  group_by(age_cat, grade_cat) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(age_cat) %>%
+  mutate(prop = n / sum(n)) %>%
+  ggplot(aes(x = age_cat, y = prop, fill = grade_cat)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = scales::percent(prop, accuracy = 1)),
+            position = position_stack(vjust = 0.5), size = 3) +
+  scale_y_continuous(labels = percent_format()) +
+  labs(x = "", y = "", fill = "Catégories de notes") +
+  theme_minimal() 
+```
+\FloatBarrier
+
+## Le temps libre et les activités sociales
+
+Le temps libre disponible pour les adolescents joue un rôle crucial et contre-intuitif dans leur parcours scolaire. Il influence non seulement la capacité de récupération cognitive nécessaire aux apprentissages, mais aussi les dynamiques attentionnelles et la manière dont l’effort académique est géré dans le temps.
+
+Ainsi, les adolescents disposant d’un temps libre faible mais structuré ont tendance à optimiser leur gestion temporelle et à développer une discipline académique rigoureuse. Ces élèves bénéficient souvent d’un cadre contraint qui force la priorisation : confrontés à un temps libre limité, ils doivent choisir stratégiquement entre repos, loisirs et études, ce qui génère une efficacité accrue dans l’utilisation de chaque plage horaire. De plus, la rareté du temps libre crée un effet de valorisation : chaque moment libre devient précieux et est utilisé de manière plus intentionnelle, évitant la procrastination et les distractions passives. Cette contrainte temporelle modérée produit également un équilibre entre stimulation cognitive et récupération, permettant aux élèves de maintenir une concentration soutenue sans basculer dans l’épuisement.
+
+À l’opposé, les élèves disposant de très peu de temps libre peuvent faire face à une surcharge cognitive chronique et un épuisement mental progressif. Ces élèves peuvent aussi être exposés à un stress permanent lié à l’impossibilité de récupérer mentalement, ce qui dégrade leurs capacités attentionnelles et mnésiques. L’absence de moments de repos et de loisirs limite les opportunités de consolidation mémorielle. Ainsi, le cerveau a besoin de pauses pour intégrer les apprentissages et peut générer un syndrome de burnout précoce. De plus, l’absence totale de temps libre prive l’adolescent d’expériences sociales et ludiques essentielles à son développement émotionnel, créant un déséquilibre psychologique qui se répercute négativement sur les performances académiques.
+
+Inversement, les élèves disposant de beaucoup ou énormément de temps libre peuvent faire face à un paradoxe de la liberté temporelle : trop de temps disponible génère de la procrastination, de la dispersion attentionnelle et une perte de structure. Ces élèves peuvent aussi être exposés à des distractions chroniques comme les réseaux sociaux, les jeux vidéo ou encore la télévision qui consomment massivement leur temps sans valeur académique ajoutée. L’abondance de temps libre peut également signaler des situations familiales précaires, parents absents, manque d’encadrement, ou un désengagement scolaire préalable, élèves déjà en difficulté qui "ont abandonné". De plus, l’hyper-disponibilité temporelle réduit la nécessité de planification et d’autodiscipline, compétences pourtant cruciales pour la réussite académique.
+
+Le graphique \@ref(fig:tempslibre) expose cette tendance complexe : nous observons que les élèves disposant d’un temps libre faible affichent les meilleures performances combinées, avec une proportion élevée de résultats dans les catégories "Bon" et "Très bon" et la plus faible proportion de notes "Faible". En revanche, les élèves aux extrêmes très peu de temps libre et énormément de temps libre semblent afficher des résultats scolaires plus faibles, avec des proportions importantes de notes “Faible” et un accès réduit à l’excellence. Ce constat met en évidence l’existence d’un optimum intermédiaire en matière de temps libre, révélant que ni la surcharge extrême ni l’hyper-disponibilité ne favorisent la réussite scolaire. La relation souligne que le facteur critique n’est pas la quantité absolue de temps libre, mais son dosage optimal permettant à la fois la récupération cognitive et le maintien d’une structure temporelle disciplinée.
+
+\FloatBarrier
+```{r tempslibre, echo = FALSE,fig.align = "center",fig.cap="Répartition des notes par temps libre disponible.\\\\ \\textbf{Lecture} : 63\\% des lycéens ayant très peu de temps libre ont de faibles résultats.",message=FALSE,warning=FALSE,fig.height=4}
+epu_data %>%
+  group_by(free_time_cat, grade_cat) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(free_time_cat) %>%
+  mutate(prop = n / sum(n)) %>%
+  ggplot(aes(x = free_time_cat, y = prop, fill = grade_cat)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = scales::percent(prop, accuracy = 1)),
+            position = position_stack(vjust = 0.5), size = 3) +
+  scale_y_continuous(labels = percent_format()) +
+  labs(x = "", y = "",fill = "Catégories de notes") +
+  theme_minimal() 
+```
+\FloatBarrier
+
+Les résultats mettent en évidence une relation négative et non linéaire entre le niveau de socialisation des adolescents et leurs performances scolaires, en particulier en mathématiques. Ainsi, conformément au Time Budget Model [@becker_time_1965], le temps constitue une ressource limitée : toute augmentation du temps consacré aux activités sociales se fait mécaniquement au détriment du temps d’étude. 
+
+Les élèves ayant un niveau d’activités sociales très faible présentent les meilleures performances combinées, avec l’accès le plus élevé aux catégories "Bon" et "Très bon" et une proportion modérée de notes faibles. À mesure que l’intensité sociale augmente, les performances se dégradent de façon régulière : la part des notes "Faible" progresse systématiquement, de 48 % à 60 %, tandis que l’accès à l’excellence diminue fortement.
+
+Au-delà de la contrainte temporelle, les normes de groupe jouent un rôle central [@ryan_motivational_2001] : dans certains contextes adolescents, la sociabilité est davantage valorisée que la réussite académique, conduisant à un ajustement des performances. Par ailleurs, l’intensité des interactions sociales génère une fatigue cognitive et émotionnelle [@lieberman_social_2013], réduisant la capacité de concentration. L’ensemble de ces éléments révèle une relation dose-dépendante négative : si la socialisation est développementalement normale, son intensification excessive entre en concurrence directe avec l’investissement académique requis pour exceller en mathématiques, c’est donc ce schéma directeur que nous relaie le graphique \@ref(fig:activite) qui suit :
+
+\FloatBarrier
+```{r activite, echo = FALSE,fig.align = "center",fig.cap="Répartition des notes par niveau d'activités sociales.\\\\ \\textbf{Lecture} : 22\\% ayant très peu d’activités sociales obtiennent de bonnes notes.",fig.height=4}
+epu_data %>%
+  group_by(social_cat, grade_cat) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(social_cat) %>%
+  mutate(prop = n / sum(n)) %>%
+  ggplot(aes(x = social_cat, y = prop, fill = grade_cat)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = scales::percent(prop, accuracy = 1)),
+            position = position_stack(vjust = 0.5), size = 3) +
+  scale_y_continuous(labels = percent_format()) +
+  labs(x = "", y = "",fill = "Catégories de notes") +
+  theme_minimal() 
+```
+\FloatBarrier
+
+## Les relations amoureuses
+
+L’engagement dans une relation amoureuse à l’adolescence joue un rôle complexe dans le parcours scolaire des lycéens. Il influence non seulement la répartition des ressources temporelles et cognitives disponibles pour l’élève, mais aussi les priorités existentielles et la manière dont l’excellence académique est perçue durant cette période développementale critique.
+
+Ainsi, les adolescents engagés dans une relation amoureuse tendent à réallouer une partie substantielle de leur temps et de leur énergie mentale vers la gestion de cette relation. Ces élèves consacrent quotidiennement plusieurs heures aux communications affectives, des messages, des appels, des rencontres, aux préoccupations émotionnelles comme la jalousie, les tensions, les réconciliations et à la construction identitaire relationnelle. Cette mobilisation permanente des ressources cognitives entre en concurrence directe avec l’investissement académique requis pour atteindre l’excellence en mathématiques. De plus, les adolescents en relation peuvent bénéficier d’un soutien émotionnel stabilisateur, mais subissent également une volatilité affective, les disputes, les ruptures potentielles, qui fragmente leur capacité de concentration soutenue.
+
+À l’opposé, les élèves sans engagement amoureux disposent d’une liberté attentionnelle maximale pour se consacrer exclusivement aux apprentissages académiques. Ces élèves peuvent aussi être moins exposés aux distractions émotionnelles chroniques qui caractérisent les relations adolescentes. De plus, l’absence de relation amoureuse leur permet de maintenir une flexibilité temporelle optimale pour l’étude intensive, notamment en matière d’organisation des révisions, de participation à des activités périscolaires enrichissantes ou de consolidation des apprentissages complexes.
+
+Le graphique \@ref(fig:relation) montre cette tendance : nous observons que les élèves sans relation amoureuse tendent à atteindre plus fréquemment les niveaux d’excellence académique en mathématiques, avec une proportion significativement plus élevée de résultats "Très bon". En revanche, les élèves engagés dans une relation amoureuse semblent se concentrer davantage dans les catégories de résultats "Moyen" et "Bon", avec une quasi-absence d’accès à l’excellence. Ce constat met en évidence l’importance de l’allocation des ressources cognitives et temporelles comme facteur déterminant de la réussite scolaire, et révèle que l’engagement amoureux adolescent, bien que normal et sain sur le plan développemental, exerce un effet de plafonnement sur les performances académiques maximales.
+
+\FloatBarrier
+```{r relation, echo = FALSE,fig.align = "center",fig.cap="Répartition des notes par engagement dans une relation amoureuse.\\\\ \\textbf{Lecture} : 1\\% des lycéens ayant une relation amoureuse ont de très bonnes notes.",fig.height=4,fig.width=5}
+epu_data %>%
+  group_by(romantic_relationship, grade_cat) %>%
+  summarise(n = n(), .groups = "drop") %>%
+  group_by(romantic_relationship) %>%
+  mutate(prop = n / sum(n)) %>%
+  ggplot(aes(x = romantic_relationship, y = prop, fill = grade_cat)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = scales::percent(prop, accuracy = 1)),
+            position = position_stack(vjust = 0.5), size = 2) +
+  scale_y_continuous(labels = percent_format()) +
+  labs(x = "", y = "",fill = "Catégories de notes") +
+  theme_minimal() 
+```
+\FloatBarrier
+
+# Conclusion
+
+L’analyse des performances en mathématiques des élèves portugais met en évidence le caractère multifactoriel et non mécanique de la réussite scolaire. Les résultats suggèrent que la performance ne dépend ni exclusivement de la quantité de travail fourni, ni d’un facteur individuel isolé, mais de l’interaction entre trajectoires scolaires, stratégies d’apprentissage, environnement familial et contexte social.
+
+Les variables comportementales et sociales comme la socialisation, la gestion du temps, et les relations affectives, exercent des effets indirects via l’allocation des ressources cognitives, tandis que l’âge agit principalement comme un proxy de parcours scolaires cumulativement défavorables, et non comme une cause directe de l’échec. Par ailleurs, la non-significativité ou la non-linéarité de certaines variables quantitatives comme le temps d’étude et le temps libre, confirme que l’efficacité des apprentissages prévaut sur leur intensité.
+
+Ces constats soulignent le rôle central du capital culturel familial, des compétences métacognitives et de la structuration des environnements d’apprentissage. L’analyse des correspondances multiples, présente en annexe, vient compléter cette lecture en identifiant les profils d’élèves : ceux dont les parents ont un niveau d’éducation élevé et un emploi qualifié tendent à obtenir de meilleurs résultats, tandis que des conditions familiales et sociales moins favorables sont associées à des performances plus faibles. En conséquence, les politiques éducatives visant l’amélioration des performances en mathématiques doivent dépasser une logique purement méritocratique et quantitative, pour privilégier des approches intégrées combinant soutien pédagogique, accompagnement social et différenciation des parcours scolaires.
+
+# Remerciements {-}
+
+Nous remercions M. Regnault pour ses conseils avisés et son accompagnement tout au long de ce projet. 
+
+# (APPENDIX) Annexes {-}
+
+# Annexes
+
+## Préparation des données 
+
+```{r data, echo = FALSE, fig.align = "center",warning = FALSE,message = FALSE}
+library(factoextra)
+library(FactoMineR)
+library(Factoshiny)
+
+data <- read.csv("../data/student_math_clean.csv") 
+```
+
+```{r prepa, echo = TRUE, fig.align = "center",warning = FALSE}
+epu_data <- data %>%
+  select(-student_id) %>%
+  rename(school_choice = school_choice_reason,
+         extra_classes = extra_paid_classes)
+
+# Catégories de notes
+epu_data <- epu_data %>%
+  mutate(grade_cat = cut(as.numeric(final_grade),
+                         breaks = c(0, 10, 14, 17, 20),
+                         labels = c("Faible", "Moyen", "Bon", "Très bon"),
+                         include.lowest = TRUE))
+
+# Catégories d'âge
+epu_data <- epu_data %>%
+  mutate(age_cat = cut(as.numeric(age),
+                       breaks = c(15, 17, 19, 21, 22),
+                       labels = c("15-17", "17-19", "19-21", "21-22"),
+                       include.lowest = TRUE))
+
+# Catégories de qualité des relations familiales
+epu_data <- epu_data %>% mutate(
+  family_cat = factor(family_relationship,
+                      levels = 1:5,
+                      labels = c("very bad", "bad", "neutral", 
+                                 "good", "very good"),
+                      ordered = TRUE))
+
+# Catégories de temps libre
+epu_data <- epu_data %>% mutate(free_time_cat = factor(free_time,
+                                                       levels = 1:5,
+                                                       labels = c("very low", 
+                                                                  "low", 
+                                                                  "medium", 
+                                                                  "high", 
+                                                                  "very high"),
+                                                       ordered = TRUE))
+
+# Catégories de niveau d'activités sociales
+epu_data <- epu_data %>% mutate(social_cat = factor(social,
+                                                    levels = 1:5,
+                                                    labels = c("very low", 
+                                                               "low", 
+                                                               "medium", 
+                                                               "high", 
+                                                               "very high"),
+                                                    ordered = TRUE))
+
+# Catégories de consommation d'alcool la semaine
+epu_data <- epu_data %>% mutate(weekday_alcohol_cat = factor(weekday_alcohol,
+                                                             levels = 1:5,
+                                                             labels = c(
+                                                               "very low",
+                                                               "low",
+                                                               "medium",
+                                                               "high",
+                                                               "very high"),
+                                                             ordered = TRUE))
+
+# Catégories de consommation d'alcool le weekend 
+epu_data <- epu_data %>% mutate(weekend_alcohol_cat = factor(weekend_alcohol,
+                                                             levels = 1:5,
+                                                             labels = c(
+                                                               "very low", 
+                                                               "low",
+                                                               "medium", 
+                                                               "high", 
+                                                               "very high"),
+                                                             ordered = TRUE))
+
+# Catégories d'état de santé
+epu_data <- epu_data %>% mutate(health_cat = factor(health,
+                                                    levels = 1:5,
+                                                    labels = c("very bad", 
+                                                               "bad", "fair", 
+                                                               "good", 
+                                                               "very good"),
+                                                    ordered = TRUE))
+
+# Catégories d'absences
+epu_data <- epu_data %>% mutate(absences_cat = cut(absences,
+                                                   breaks = c(0, 5, 10, 20, 
+                                                              40, 75),
+                                                   labels = c("0-5", "5-10", 
+                                                              "10-20", 
+                                                              "20-40", "40-75"),
+                                                   include.lowest = TRUE))
+```
+
+## Analyse bivariée
+
+Dans notre analyse bivariée, nous avons réalisé des tests statistiques, le test du Khi-deux d’indépendance ainsi que le test exact de Fisher lorsque les conditions d’application du Khi-deux n’étaient pas satisfaites, afin d’identifier les variables présentant une influence statistiquement significative sur les résultats scolaires des lycéens. Nous avons comparé les p-valeurs obtenues au seuil de significativité de 5 %.
+
+```{r test, echo = TRUE, fig.align = "center",warning = FALSE, results = "hide"}
+tab <- table(epu_data$grade_cat,epu_data$school)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.4608 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$final_grade,epu_data$sex)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.2444 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$age_cat)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.02449 < 0.05 significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$address_type)
+fisher.test(tab)
+# 0.1319 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$family_size)
+chisq.test(tab)
+# 0.8132 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$parent_status)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.2699 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$mother_education)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.001499 < 0.05 très significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$father_education)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.03498 < 0.05 significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$mother_job)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.002499 < 0.05 très significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$father_job)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.1744 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$school_choice)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.979 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$guardian)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.8546 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$travel_time)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.5302 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$study_time)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.1389 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$school_support)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.009495 < 0.05 significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$family_support)
+chisq.test(tab)
+# 0.8776 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$extra_classes)
+chisq.test(tab)
+# 0.6908 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$activities)
+chisq.test(tab)
+# 0.9631 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$nursery_school)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.3168 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$internet_access)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.4248 < 0.05 significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$romantic_relationship)
+chisq.test(tab)
+# 0.0583 > 0.05 ~presque significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$family_cat)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.6017 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$free_time_cat)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.04498 < 0.05 significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$social_cat)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.1344 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$weekday_alcohol_cat)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.3208 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$weekend_alcohol_cat)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.1604 > 0.05 pas significatif statistiquement
+
+tab <- table(epu_data$grade_cat,epu_data$health_cat)
+fisher.test(tab,simulate.p.value=TRUE)
+# 0.2144 > 0.05 pas significatif statistiquement
+```
+
+## ACM (Analyse des Correspondances Multiples)
+
+```{r select, echo = FALSE, fig.align = "center",warning = FALSE}
+# Variables qualitatives les plus significatives
+mca_data <- epu_data %>%
+  select(age_cat, mother_education, father_education, mother_job, 
+         school_support, free_time_cat,grade_cat)
+```
+
+\FloatBarrier
+```{r vp, echo = FALSE, fig.align = "center",fig.cap = "Graphique des valeurs propres",warning = FALSE}
+# Valeurs propres
+# ACM avec grade_cat en quali sup 
+res.MCA <- MCA(mca_data,quali.sup=c(7),graph=FALSE)
+fviz_eig(res.MCA,choice="eigenvalue", ncp = Inf) +
+  geom_abline(slope = 0, intercept = 1/6, colour = "red")
+```
+\FloatBarrier
+
+Pour notre ACM, nous avons choisi 6 variables qualitatives actives : l'âge, le niveau d'éducation de la mère, celui du père, le métier de la mère, le soutien scolaire et le temps libre. Nous prenons donc la valeur 1/6 représentée par la ligne rouge sur le graphique et nous allons analyser les axes au-dessus de cette ligne. Néanmoins, par manque de temps, nous nous concentrerons sur les 4 premiers axes. 
+
+\FloatBarrier
+```{r ACM, echo = FALSE, fig.align = "center",fig.cap = "Graphique de l'ACM",fig.width=8,fig.height=5,warning = FALSE}
+plot.MCA(res.MCA,invisible= 'ind',title = "",label =c('var','quali.sup'))
+```
+\FloatBarrier
+
+Premièrement, nous regardons les contributions : nous prenons les modalités les plus contributives. 
+
+```{r contrib, echo = FALSE, warning = FALSE}
+library(knitr)
+
+contrib_df <- res.MCA$var$contrib %>% as.data.frame() %>% round(4)
+
+kable(
+  contrib_df,
+  booktabs = TRUE,
+  caption = "Contributions des modalités aux axes factoriels",
+  align = "c")
+```
+
+D'autre part, nous regardons les qualités de représentation : nous prenons les modalités les mieux représentées. 
+
+```{r quali, echo = FALSE, warning = FALSE}
+
+cos2_df <- res.MCA$var$cos2 %>% as.data.frame() %>% round(4)
+
+kable(
+  cos2_df,
+  booktabs = TRUE,
+  caption = "Qualité de représentation des modalités par axe factoriel",
+  align = "c")
+```
+
+Finalement, le premier axe oppose un niveau d'éducation faible des parents avec un niveau élevé. Ainsi, mother_education_primary, mother_education_higher, father_education_higher father_education_primary et teacher sont les modalités les plus contributives pour cet axe. Néanmoins, nous pouvons constater sur le graphique de l'ACM, que le niveau d'éducation faible est corrélé avec des résultats faibles des lycéens en Mathématiques. D'autre part, nous avons le niveau d'éducation élevé corrélé avec des résultats plus élevés ("bon","moyen","très bon"). 
+
+Le deuxième axe met en évidence l'opposition entre un niveau d'éducation secondaire des parents et d'emplois peu qualifiés de la mère avec un niveau faible d'éducation et le statut de femme au foyer de la mère. De plus, sur le graphique de l'ACM, nous pouvons constater que l'emploi de la mère et le niveau d'éducation des parents ont une influence sur la réussite scolaire. Ainsi, plus le niveau d'éducation est élevé et plus l'emploi est qualifié plus les élèves réussissent. 
+
+L'axe 3 distingue principalement les élèves de 19-21 ans, ceux ayant un père de niveau secondaire, ceux bénéficiant d’un soutien scolaire et ceux ayant un temps libre moyen ou très élevé. Ces facteurs contribuent à différencier certains profils d’élèves. Les autres modalités ne sont pas représentées de manière fiable sur cet axe, donc Dim 3 ne permet pas d’interpréter le “profil opposé” ou les élèves avec moins de réussite.
+
+L'axe 4 distingue les élèves âgés de 21-22 ans et ceux bénéficiant d’un soutien scolaire, qui représentent des conditions favorables à la réussite scolaire. 
+À l’opposé, les élèves plus jeunes (17-19 ans) et disposant de très peu de temps libre sont moins favorisés. Ainsi, l’axe 4 met en évidence l’influence de l’âge du soutien scolaire et du temps libre sur la réussite des élèves.
+
+# Références
+
