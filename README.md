@@ -144,6 +144,6 @@ README.md : fichier de documentation du projet.
 
 Cloner le dépôt sur votre machine locale :
 
-git clone https://gitlab-mi.univ-reims.fr/grei0001/sep0702-projet-g05.git
+https://github.com/Adjakossa-Herve/sep0702-projet-g05.git
 
 
