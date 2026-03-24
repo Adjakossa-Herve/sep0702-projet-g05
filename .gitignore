@@ -1,0 +1,26 @@
+# R / RStudio session files
+.Rhistory
+.Rapp.history
+.RData
+.Ruserdata
+
+# RStudio project user data
+.Rproj.user/
+
+# R markdown / knitr / Quarto generated artifacts
+*_cache/
+*.utf8.md
+*.knit.md
+
+# Package/check build artifacts
+*.Rcheck/
+.Rcheck/
+*.tar.gz
+
+# Dependency managers (keep lockfile committed if used, e.g. renv.lock)
+renv/library/
+renv/staging/
+
+# OS generated files
+.DS_Store
+Thumbs.db
